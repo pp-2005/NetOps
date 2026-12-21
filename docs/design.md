@@ -49,6 +49,7 @@ Management addresses are assigned by Containerlab from `172.20.20.0/24` and are 
 - `next-hop-self` is applied to all BGP neighbors. For iBGP this avoids needing next-hop recursion; for eBGP it keeps the next hop on the directly connected WAN link.
 - Every neighbor has `route-map ALLOW-ALL in` and `out`. This is an explicit permit-all lab policy; it also satisfies FRR 10's default requirement for eBGP policy. Real deployments should replace it with prefix filters.
 - The route-map is defined before the `router bgp` stanza because FRR applies an integrated config file from top to bottom. A route-map referenced before it exists is rejected at startup.
+- `no bgp network import-check` is required on FRR 10.7 for this design. Without it, an iBGP route whose prefix equals its next hop (the peer's loopback) is rejected as self-recursive, so the same-site loopback is never re-advertised to the eBGP peer. Disabling import-check keeps those iBGP routes valid; forwarding still follows OSPF inside the site.
 
 ### Why primary and backup work
 

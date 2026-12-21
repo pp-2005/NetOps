@@ -24,6 +24,7 @@ router bgp {{ bgp.asn }}
  bgp router-id {{ bgp.router_id }}
  bgp log-neighbor-changes
  no bgp default ipv4-unicast
+ no bgp network import-check
 {% for neighbor in neighbors %}
  neighbor {{ neighbor.address }} remote-as {{ neighbor.remote_as }}
  neighbor {{ neighbor.address }} description {{ neighbor.description }}

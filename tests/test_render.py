@@ -136,6 +136,9 @@ def test_all_bgp_neighbors_have_explicit_policy_in_both_directions(rendered) -> 
         )
         assert definition_index < first_reference
         assert "no bgp default ipv4-unicast" in text
+        # FRR 10.7 otherwise rejects iBGP routes whose prefix == iBGP next hop
+        # (the peer loopback), so those routes are never re-advertised to eBGP.
+        assert "no bgp network import-check" in text
         for address in expected:
             assert f"neighbor {address} route-map ALLOW-ALL in" in text
             assert f"neighbor {address} route-map ALLOW-ALL out" in text
