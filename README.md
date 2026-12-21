@@ -52,7 +52,7 @@ cp -r "/mnt/c/path/to/netops-lab" ~/netops-lab
 cd ~/netops-lab
 
 # 2) Install the automation package in a virtual environment
-sudo apt-get update && sudo apt-get install -y python3-venv
+sudo apt-get update && sudo apt-get install -y make python3-venv
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip

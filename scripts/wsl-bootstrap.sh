@@ -29,7 +29,7 @@ echo "Docker OK: $(docker info --format '{{.ServerVersion}}')"
 
 step "Installing small Ubuntu prerequisites (sudo may ask for your WSL password)"
 sudo apt-get update -qq
-sudo apt-get install -y -qq python3-venv curl
+sudo apt-get install -y -qq make python3-venv curl
 
 if ! python3 -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)'; then
   fail "Python 3.10 or newer is required. Install a newer python3 package and run this script again."
