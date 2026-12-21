@@ -1,0 +1,82 @@
+# Single source of truth for the NetOps Lab topology.
+# Change addressing/protocol intent here, then run: python -m netops render
+lab:
+  name: netops-lab
+  description: Two-site FRR lab with redundant eBGP WAN paths
+  image: quay.io/frrouting/frr:containerlab-10.7.1
+  daemons:
+    - bgpd
+    - ospfd
+  mgmt:
+    network: netops-lab-mgmt
+    ipv4_subnet: 172.20.20.0/24
+
+sites:
+  site-a:
+    description: Headquarters
+    asn: 65001
+  site-b:
+    description: Branch office
+    asn: 65002
+
+routers:
+  r1:
+    site: site-a
+    role: primary-edge
+    router_id: 10.255.0.1
+    loopback: 10.255.0.1/32
+    interfaces:
+      eth1:
+        address: 10.0.1.1/30
+      eth2:
+        address: 192.0.2.1/30
+  r2:
+    site: site-a
+    role: backup-edge
+    router_id: 10.255.0.2
+    loopback: 10.255.0.2/32
+    interfaces:
+      eth1:
+        address: 10.0.1.2/30
+      eth2:
+        address: 192.0.2.5/30
+  r3:
+    site: site-b
+    role: primary-edge
+    router_id: 10.255.0.3
+    loopback: 10.255.0.3/32
+    interfaces:
+      eth1:
+        address: 192.0.2.2/30
+      eth2:
+        address: 10.0.2.1/30
+  r4:
+    site: site-b
+    role: backup-edge
+    router_id: 10.255.0.4
+    loopback: 10.255.0.4/32
+    interfaces:
+      eth1:
+        address: 192.0.2.6/30
+      eth2:
+        address: 10.0.2.2/30
+
+links:
+  site-a-core:
+    kind: ospf
+    endpoints: ["r1:eth1", "r2:eth1"]
+    subnet: 10.0.1.0/30
+  wan-primary:
+    kind: ebgp
+    role: primary
+    endpoints: ["r1:eth2", "r3:eth1"]
+    subnet: 192.0.2.0/30
+  site-b-core:
+    kind: ospf
+    endpoints: ["r3:eth2", "r4:eth2"]
+    subnet: 10.0.2.0/30
+  wan-backup:
+    kind: ebgp
+    role: backup
+    endpoints: ["r2:eth2", "r4:eth1"]
+    subnet: 192.0.2.4/30

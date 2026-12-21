@@ -1,0 +1,25 @@
+name: {{ lab.name }}
+
+mgmt:
+  network: {{ lab.mgmt.network }}
+  ipv4-subnet: {{ lab.mgmt.ipv4_subnet }}
+
+topology:
+  groups:
+    frr:
+      kind: frr
+      image: {{ lab.image }}
+      daemons:
+{% for daemon in lab.daemons %}
+        - {{ daemon }}
+{% endfor %}
+  nodes:
+{% for router in routers %}
+    {{ router }}:
+      group: frr
+      startup-config: configs/{{ router }}/frr.conf
+{% endfor %}
+  links:
+{% for link in links %}
+    - endpoints: ["{{ link.a.router }}:{{ link.a.interface }}", "{{ link.b.router }}:{{ link.b.interface }}"]  # {{ link.name }} ({{ link.kind }})
+{% endfor %}

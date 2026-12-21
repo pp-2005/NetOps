@@ -1,0 +1,43 @@
+frr defaults traditional
+hostname {{ router.name }}
+!
+{% for iface in interfaces %}
+interface {{ iface.name }}
+ description {{ iface.description }}
+ ip address {{ iface.address }}
+!
+{% endfor %}
+interface lo
+ description Loopback
+ ip address {{ router.loopback }}
+!
+router ospf 1
+ ospf router-id {{ router.router_id }}
+{% for network in ospf_networks %}
+ network {{ network }} area 0.0.0.0
+{% endfor %}
+!
+router bgp {{ bgp.asn }}
+ bgp router-id {{ bgp.router_id }}
+ bgp log-neighbor-changes
+ no bgp default ipv4-unicast
+{% for neighbor in neighbors %}
+ neighbor {{ neighbor.address }} remote-as {{ neighbor.remote_as }}
+ neighbor {{ neighbor.address }} description {{ neighbor.description }}
+{% if neighbor.update_source %}
+ neighbor {{ neighbor.address }} update-source {{ neighbor.update_source }}
+{% endif %}
+{% endfor %}
+!
+ address-family ipv4 unicast
+  network {{ bgp.loopback_network }}
+{% for neighbor in neighbors %}
+  neighbor {{ neighbor.address }} activate
+  neighbor {{ neighbor.address }} next-hop-self
+  neighbor {{ neighbor.address }} route-map ALLOW-ALL in
+  neighbor {{ neighbor.address }} route-map ALLOW-ALL out
+{% endfor %}
+ exit-address-family
+!
+route-map ALLOW-ALL permit 10
+!

@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "netops-lab"
+version = "0.1.0"
+description = "A reproducible two-site FRRouting lab with inventory-driven config generation and validation."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "Jinja2>=3.1,<4",
+    "PyYAML>=6.0,<7",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0,<10"]
+
+[project.scripts]
+netops = "netops.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["netops*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "live: requires a running Containerlab topology (set RUN_LIVE=1)",
+]
