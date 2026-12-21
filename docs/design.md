@@ -35,7 +35,7 @@ Management addresses are assigned by Containerlab from `172.20.20.0/24` and are 
 
 ### OSPF
 
-- One OSPF process per router, area `0.0.0.0`.
+- One OSPF process per router, area `0.0.0.0`, using the default single-instance mode. The stock FRR image does not enable multi-instance OSPF, so the template uses `router ospf` without an instance number.
 - Enabled only on the loopback and the intra-site link of each site.
 - WAN interfaces are not in OSPF. No mutual redistribution exists between OSPF and BGP.
 - OSPF's job is to provide loopback reachability for iBGP (which uses `update-source lo`). It is not the inter-site transport.
@@ -48,6 +48,7 @@ Management addresses are assigned by Containerlab from `172.20.20.0/24` and are 
 - Each router originates its own loopback with `network <loopback>/32`. No default route or summary is advertised.
 - `next-hop-self` is applied to all BGP neighbors. For iBGP this avoids needing next-hop recursion; for eBGP it keeps the next hop on the directly connected WAN link.
 - Every neighbor has `route-map ALLOW-ALL in` and `out`. This is an explicit permit-all lab policy; it also satisfies FRR 10's default requirement for eBGP policy. Real deployments should replace it with prefix filters.
+- The route-map is defined before the `router bgp` stanza because FRR applies an integrated config file from top to bottom. A route-map referenced before it exists is rejected at startup.
 
 ### Why primary and backup work
 

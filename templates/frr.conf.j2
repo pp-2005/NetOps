@@ -11,11 +11,14 @@ interface lo
  description Loopback
  ip address {{ router.loopback }}
 !
-router ospf 1
+router ospf
  ospf router-id {{ router.router_id }}
 {% for network in ospf_networks %}
  network {{ network }} area 0.0.0.0
 {% endfor %}
+!
+{# FRR applies the config top-to-bottom: define the route-map before BGP references it. #}
+route-map ALLOW-ALL permit 10
 !
 router bgp {{ bgp.asn }}
  bgp router-id {{ bgp.router_id }}
@@ -38,6 +41,4 @@ router bgp {{ bgp.asn }}
   neighbor {{ neighbor.address }} route-map ALLOW-ALL out
 {% endfor %}
  exit-address-family
-!
-route-map ALLOW-ALL permit 10
 !

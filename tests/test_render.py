@@ -92,7 +92,9 @@ def test_ospf_only_advertises_loopback_and_site_link(rendered) -> None:
     _, configs = rendered
     for router, config in configs.items():
         assert _ospf_networks(config) == OSPF_NETWORKS[router]
-        assert config.count("router ospf 1") == 1
+        # The stock FRR image runs ospfd in single-instance mode: no instance number.
+        assert len(re.findall(r"^router ospf$", config, re.MULTILINE)) == 1
+        assert "router ospf 1" not in config
         assert f"ospf router-id {LOOPBACKS[router]}" in config
         # WAN subnets must not be pulled into the IGP.
         for wan in ("192.0.2.0/30", "192.0.2.4/30"):
@@ -127,6 +129,12 @@ def test_all_bgp_neighbors_have_explicit_policy_in_both_directions(rendered) -> 
     for router, expected in EXPECTED_PEERS.items():
         text = configs[router]
         assert text.count("route-map ALLOW-ALL permit 10") == 1
+        # FRR reads the file top-to-bottom: the definition must precede BGP refs.
+        definition_index = text.index("route-map ALLOW-ALL permit 10")
+        first_reference = min(
+            text.index(f"neighbor {address} route-map ALLOW-ALL") for address in expected
+        )
+        assert definition_index < first_reference
         assert "no bgp default ipv4-unicast" in text
         for address in expected:
             assert f"neighbor {address} route-map ALLOW-ALL in" in text
