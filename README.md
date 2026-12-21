@@ -29,13 +29,22 @@ NetOps Lab turns network configuration into software: one YAML inventory generat
 | Inter-site routing | eBGP: `r1–r3` is the primary WAN; `r2–r4` is the backup |
 | High availability | iBGP over site links; each router advertises only its own /32 loopback |
 | Automation | `inventory/netops.yml` → Python + Jinja2 → `build/configs/<router>/frr.conf` + `build/netops.clab.yml` |
-| Runtime | Containerlab ≥ 0.71.0, Docker, FRRouting 10.7.1 containerlab image, Python ≥ 3.11 |
+| Runtime | Containerlab ≥ 0.71.0, Docker, FRRouting 10.7.1 containerlab image, Python ≥ 3.10 |
 
 The detailed addressing and protocol decisions are in [docs/design.md](docs/design.md).
 
 ## Quick start (WSL2 Ubuntu)
 
 > Run these commands **inside WSL2 Ubuntu**, not PowerShell. If this is your first time, follow [docs/setup-wsl.md](docs/setup-wsl.md). Keep the working copy under your Linux home directory (for example `~/netops-lab`) so container bind mounts and file permissions are predictable.
+
+**One-shot helper (after Docker Desktop is running):**
+
+```bash
+cd ~/netops-lab
+bash scripts/wsl-bootstrap.sh
+```
+
+The helper checks Docker, installs Containerlab if needed, creates the virtual environment, pulls the FRR image, and runs `make preflight`. It stops before deploying. The manual steps below do the same thing one command at a time.
 
 ```bash
 # 1) If needed: copy the repo into the Linux filesystem
@@ -118,6 +127,7 @@ netops-lab/
 │   ├── design.md               # routing design + forwarding table
 │   ├── setup-wsl.md            # Windows/WSL2/Docker/Containerlab setup
 │   └── topology.png
+├── scripts/wsl-bootstrap.sh    # one-shot WSL2 prerequisite installer
 ├── Makefile
 ├── pyproject.toml
 └── .github/workflows/ci.yml    # unit tests + render, on every push

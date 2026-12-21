@@ -7,7 +7,7 @@ name = "netops-lab"
 version = "0.1.0"
 description = "A reproducible two-site FRRouting lab with inventory-driven config generation and validation."
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.10"
 dependencies = [
     "Jinja2>=3.1,<4",
     "PyYAML>=6.0,<7",
