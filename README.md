@@ -17,7 +17,22 @@ NetOps Lab turns network configuration into software: one YAML inventory generat
 - [x] Inventory, validator, Jinja2 templates, and deterministic renderer
 - [x] Deterministic FRR config generation that can be tested without Docker
 - [x] 23 unit tests passing locally (Python 3.13) for addressing, OSPF intent, BGP neighbors, policy, and topology
-- [ ] Live Containerlab verification on the WSL2 machine — **next step:** `make up` then `make test-live`
+- [x] Live Containerlab verification on WSL2 Ubuntu — **5/5 live tests passed** on 2026-12-22
+
+## Measured results (2026-12-22)
+
+| Check | Result |
+|---|---|
+| Environment | Docker Engine 27.5.1 in WSL2 Ubuntu, Containerlab 0.83.0, FRR 10.7.1 lab image |
+| Unit tests | 23 passed |
+| Live tests | 5 passed (65.01 s run) |
+| BGP peer adjacencies Established | 8 / 8 |
+| OSPF adjacencies Full | 2 / 2 |
+| Directed loopback pings | 12 / 12 |
+| Primary WAN failover | **7.34 s** observed from shutdown until backup paths + pings passed; includes test polling |
+| Primary path restored after `no shutdown` | Yes |
+
+Full setup notes and capture checklist: [docs/verification.md](docs/verification.md).
 
 ## Architecture at a glance
 
@@ -142,9 +157,9 @@ netops-lab/
 - **Deterministic output.** Rendering the same inventory twice gives byte-identical configs, which makes code review and drift detection possible.
 - **Failure behavior is testable.** Primary WAN comes down on `r1`; the same-site iBGP peer supplies the backup path without touching the test setup manually.
 
-## After the first live run
+## Verification record
 
-Once Containerlab runs, fill in the evidence table in [docs/verification.md](docs/verification.md) with the real environment versions, test counts, and measured switchover time. Do not publish made-up numbers.
+The first measured WSL2 run is recorded in [docs/verification.md](docs/verification.md): 23 unit tests, 5 live tests, and a 7.34 s observed primary-WAN failover. Screenshots and a short demo video can be added to that checklist later.
 
 ## License
 
