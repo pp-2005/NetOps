@@ -99,8 +99,8 @@ The CLI is also available directly as `python -m netops <render\|deploy\|preflig
 | BGP sessions | All 2 neighbors per router are `Established` | Remaining sessions carry traffic |
 | OSPF adjacencies | `r1↔r2` and `r3↔r4` are `Full` | Unchanged |
 | Loopback reachability | All 12 directed router-to-router pings pass | `r1` and `r3` still reach the other site |
-| `r1 →` Site B loopbacks | via `192.0.2.2`, egress `eth2` | via `10.255.0.2`, egress `eth1` (through `r2`) |
-| `r3 →` Site A loopbacks | via `192.0.2.1`, egress `eth1` | via `10.255.0.4`, egress `eth2` (through `r4`) |
+| `r1 →` Site B loopbacks | via `192.0.2.2`, egress `eth2` | iBGP next hop `10.255.0.2`, resolved via `10.0.1.2`, egress `eth1` (through `r2`) |
+| `r3 →` Site A loopbacks | via `192.0.2.1`, egress `eth1` | iBGP next hop `10.255.0.4`, resolved via `10.0.2.2`, egress `eth2` (through `r4`) |
 | `r2 →` Site B and `r4 →` Site A | via the backup WAN | Unchanged |
 | Restore | — | Primary eBGP path is selected again |
 

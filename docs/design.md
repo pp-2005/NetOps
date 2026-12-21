@@ -67,7 +67,7 @@ Management addresses are assigned by Containerlab from `172.20.20.0/24` and are 
 | `r3` | Site A loopbacks | `192.0.2.1` | `eth1` | Primary WAN directly to `r1` |
 | `r4` | Site A loopbacks | `192.0.2.5` | `eth1` | Backup WAN directly to `r2` |
 
-The live failure test expects `r1` to switch Site B loopbacks to `10.255.0.2` via `eth1` and `r3` to switch Site A loopbacks to `10.255.0.4` via `eth2`.
+After the primary WAN fails, the best paths are iBGP through the same-site peer. The BGP next hop is that peer's loopback (`10.255.0.2` on `r1`, `10.255.0.4` on `r3`); OSPF resolves it to a directly connected forwarding next hop. The live failure test therefore expects `r1` to use `10.0.1.2` via `eth1` and `r3` to use `10.0.2.2` via `eth2`.
 
 ## Verification layers
 

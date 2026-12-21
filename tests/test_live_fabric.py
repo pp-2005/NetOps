@@ -60,9 +60,13 @@ BASELINE_PATHS = {
     "r4": {"10.255.0.1": ("192.0.2.5", "eth1"), "10.255.0.2": ("192.0.2.5", "eth1")},
 }
 
+# After the primary WAN fails, the best paths are iBGP through the same-site peer:
+# the BGP next hop is the peer loopback (10.255.0.2 for r1, 10.255.0.4 for r3).
+# OSPF resolves that loopback to the directly connected next hop shown by `ip route get`:
+# 10.0.1.2 on r1:eth1 and 10.0.2.2 on r3:eth2.
 FAILOVER_PATHS = {
-    "r1": {"10.255.0.3": ("10.255.0.2", "eth1"), "10.255.0.4": ("10.255.0.2", "eth1")},
-    "r3": {"10.255.0.1": ("10.255.0.4", "eth2"), "10.255.0.2": ("10.255.0.4", "eth2")},
+    "r1": {"10.255.0.3": ("10.0.1.2", "eth1"), "10.255.0.4": ("10.0.1.2", "eth1")},
+    "r3": {"10.255.0.1": ("10.0.2.2", "eth2"), "10.255.0.2": ("10.0.2.2", "eth2")},
 }
 
 
