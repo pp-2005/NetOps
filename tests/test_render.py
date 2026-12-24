@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from netops.inventory import validate_inventory
 from netops.render import render_inventory, render_text
 
 EXPECTED_PEERS: dict[str, dict[str, tuple[int, str]]] = {
@@ -163,3 +164,60 @@ def test_render_is_deterministic_and_has_no_unrendered_jinja(inventory: dict) ->
     for text in [*first_configs.values(), first_topology]:
         assert "{{" not in text and "{%" not in text
         assert text.endswith("\n")
+
+
+def test_rendered_files_are_byte_identical_across_runs(inventory: dict, scratch_dir: Path) -> None:
+    first = render_inventory(inventory, output_dir=scratch_dir / "first")
+    second = render_inventory(inventory, output_dir=scratch_dir / "second")
+
+    def snapshot(result) -> dict[str, bytes]:
+        files = {"netops.clab.yml": result.topology_file.read_bytes()}
+        for path in result.config_files:
+            files[f"{path.parent.name}/{path.name}"] = path.read_bytes()
+        return files
+
+    first_files = snapshot(first)
+    assert first_files == snapshot(second)
+    assert len(first_files) == 5
+    for payload in first_files.values():
+        assert payload.endswith(b"\n")
+        assert b"\r\n" not in payload
+
+
+def test_renderer_follows_changed_site_asn(editable_inventory: dict) -> None:
+    editable_inventory["sites"]["site-b"]["asn"] = 65012
+    assert validate_inventory(editable_inventory) == []
+
+    configs, _ = render_text(editable_inventory)
+    assert "router bgp 65001" in configs["r1"]
+    assert "router bgp 65001" in configs["r2"]
+    assert "router bgp 65012" in configs["r3"]
+    assert "router bgp 65012" in configs["r4"]
+
+    assert "neighbor 192.0.2.2 remote-as 65012" in configs["r1"]
+    assert "neighbor 10.255.0.2 remote-as 65001" in configs["r1"]
+    assert "neighbor 192.0.2.6 remote-as 65012" in configs["r2"]
+    assert "neighbor 192.0.2.1 remote-as 65001" in configs["r3"]
+    assert "neighbor 10.255.0.4 remote-as 65012" in configs["r3"]
+    assert "neighbor 192.0.2.5 remote-as 65001" in configs["r4"]
+
+
+def test_renderer_follows_changed_loopback_and_router_id(editable_inventory: dict) -> None:
+    editable_inventory["routers"]["r1"]["loopback"] = "10.255.1.1/32"
+    editable_inventory["routers"]["r1"]["router_id"] = "10.255.1.1"
+    assert validate_inventory(editable_inventory) == []
+
+    configs, _ = render_text(editable_inventory)
+    r1_config = configs["r1"]
+    r2_config = configs["r2"]
+
+    assert "ip address 10.255.1.1/32" in r1_config
+    assert "ospf router-id 10.255.1.1" in r1_config
+    assert "network 10.255.1.1/32 area 0.0.0.0" in r1_config
+    assert "  network 10.255.1.1/32\n" in r1_config
+    assert "neighbor 10.255.0.2 update-source 10.255.1.1" in r1_config
+    assert "10.255.0.1" not in r1_config
+
+    assert "neighbor 10.255.1.1 remote-as 65001" in r2_config
+    assert "neighbor 10.255.1.1 update-source 10.255.0.2" in r2_config
+    assert "10.255.0.1" not in r2_config

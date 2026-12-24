@@ -69,6 +69,11 @@ Management addresses are assigned by Containerlab from `172.20.20.0/24` and are 
 
 After the primary WAN fails, the best paths are iBGP through the same-site peer. The BGP next hop is that peer's loopback (`10.255.0.2` on `r1`, `10.255.0.4` on `r3`); OSPF resolves it to a directly connected forwarding next hop. The live failure test therefore expects `r1` to use `10.0.1.2` via `eth1` and `r3` to use `10.0.2.2` via `eth2`.
 
+### Backup-WAN failure and dual-WAN outage
+
+- If the backup WAN (`r2:eth2`) fails, `r2` loses its eBGP routes and receives Site B loopbacks from iBGP peer `r1` with next hop `10.255.0.1`; OSPF resolves this to directly connected next hop `10.0.1.1` via `eth1`. `r4` gets Site A loopbacks from iBGP peer `r3` with next hop `10.255.0.3`, resolved by OSPF to `10.0.2.1` via `eth2`. `r1` and `r3` keep their primary eBGP routes. The backup WAN is therefore an active path for `r2`/`r4`, not an idle standby link.
+- If both WAN links fail, no inter-site route remains: all 8 directed inter-site pings fail while the 4 directed intra-site pings continue to pass over the OSPF cores. This is a negative isolation test; restoring both links must return every baseline BGP session, FIB entry and ping.
+
 ## Verification layers
 
 | Layer | Location | Requires Docker? |
@@ -76,7 +81,7 @@ After the primary WAN fails, the best paths are iBGP through the same-site peer.
 | Inventory/address validation | `tests/test_inventory.py` | No |
 | Rendered-config invariants and topology contract | `tests/test_render.py` | No |
 | Render CLI smoke tests | `tests/test_cli.py` | No |
-| Live BGP/OSPF/reachability/failover | `tests/test_live_fabric.py` | Yes — running lab |
+| Live BGP/OSPF/reachability and 3 fault scenarios | `tests/test_live_fabric.py` | Yes — running lab |
 
 ### Intentionally out of scope for the MVP
 

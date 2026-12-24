@@ -21,7 +21,7 @@ test:
 	$(PYTHON) -m pytest -q -m "not live"
 
 test-live:
-	RUN_LIVE=1 $(PYTHON) -m pytest -q -m live
+	RUN_LIVE=1 $(PYTHON) -m pytest -q -m live -s
 
 backup:
 	$(PYTHON) -m netops backup

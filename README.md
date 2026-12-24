@@ -16,10 +16,12 @@ NetOps Lab turns network configuration into software: one YAML inventory generat
 
 - [x] Inventory, validator, Jinja2 templates, and deterministic renderer
 - [x] Deterministic FRR config generation that can be tested without Docker
-- [x] 23 unit tests passing locally (Python 3.13) for addressing, OSPF intent, BGP neighbors, policy, and topology
-- [x] Live Containerlab verification on WSL2 Ubuntu — **5/5 live tests passed** on 2026-12-22
+- [x] **111 unit tests passing locally** (Python 3.13, 2026-12-25): address-plan invariants, negative inventory validation, data-driven and deterministic rendering, and CLI preflight/deploy/destroy/backup behaviour
+- [x] Live Containerlab baseline verification on WSL2 Ubuntu — **5/5 original live tests passed** on 2026-12-22 (recorded at baseline commit `c25fd7f`)
+- [x] Expanded live suite authored and collected: **35 live cases** — one case per BGP adjacency, OSPF peer, directed ping and FIB entry, plus primary-WAN, backup-WAN and dual-WAN outage scenarios
+- [ ] Re-run the expanded 35-case live suite against a running lab and record the new measured results (see [test matrix](docs/test-matrix.md))
 
-## Measured results (2026-12-22)
+## Measured results — original baseline (2026-12-22)
 
 | Check | Result |
 |---|---|
@@ -31,6 +33,8 @@ NetOps Lab turns network configuration into software: one YAML inventory generat
 | Directed loopback pings | 12 / 12 |
 | Primary WAN failover | **7.34 s** observed from shutdown until backup paths + pings passed; includes test polling |
 | Primary path restored after `no shutdown` | Yes |
+
+> These numbers belong to the original 5-case live suite at commit `c25fd7f`. The expanded 35-case live suite is authored and collected but still needs a fresh WSL2 run; the table above should not be read as its result yet. See the [test matrix](docs/test-matrix.md) for every case and its current status.
 
 Full setup notes and capture checklist: [docs/verification.md](docs/verification.md).
 
@@ -109,6 +113,8 @@ The CLI is also available directly as `python -m netops <render\|deploy\|preflig
 
 ## What the live tests verify
 
+The baseline checks compare normal operation with a real primary-WAN shutdown:
+
 | Check | Baseline expectation | When primary WAN (`r1:eth2`) is shut down |
 |---|---|---|
 | BGP sessions | All 2 neighbors per router are `Established` | Remaining sessions carry traffic |
@@ -119,7 +125,9 @@ The CLI is also available directly as `python -m netops <render\|deploy\|preflig
 | `r2 →` Site B and `r4 →` Site A | via the backup WAN | Unchanged |
 | Restore | — | Primary eBGP path is selected again |
 
-The failure test runs inside `try/finally` so it calls `no shutdown` even if an assertion fails.
+The primary-WAN test shuts the interface inside a context manager whose `finally` restores it with `no shutdown` even if an assertion fails. During the outage the suite checks all 8 expected forwarding entries across the 4 routers (not only the two changed paths) and all 12 directed loopback pings; after restoration it waits for all BGP sessions, baseline FIB entries and pings to return.
+
+The expanded suite injects two more failures: shutting the backup WAN (`r2:eth2`) makes `r2` and `r4` fall back through iBGP to the primary WAN, and shutting both WANs isolates the sites (all 8 inter-site pings fail) while the 4 intra-site pings still pass. Every scenario finishes by restoring baseline and re-verifying control plane, forwarding and reachability. Full expected next hops and coverage counts are in the [test matrix](docs/test-matrix.md).
 
 ## Repository layout
 
@@ -135,11 +143,14 @@ netops-lab/
 │   └── cli.py                  # render / deploy / preflight / backup / destroy
 ├── tests/
 │   ├── test_inventory.py       # intent and address-plan checks
+│   ├── test_inventory_validation.py  # negative/boundary validation matrix
 │   ├── test_render.py          # generated config invariants
 │   ├── test_cli.py             # render path smoke tests
-│   └── test_live_fabric.py     # live BGP, OSPF, reachability, failover
+│   ├── test_cli_automation.py  # preflight/deploy/destroy/backup contracts
+│   └── test_live_fabric.py     # live BGP, OSPF, reachability, 3 fault scenarios
 ├── docs/
 │   ├── design.md               # routing design + forwarding table
+│   ├── test-matrix.md          # coverage map, expected fault paths, suite status
 │   ├── setup-wsl.md            # Windows/WSL2/Docker/Containerlab setup
 │   └── topology.png
 ├── scripts/wsl-bootstrap.sh    # one-shot WSL2 prerequisite installer
@@ -159,7 +170,7 @@ netops-lab/
 
 ## Verification record
 
-The first measured WSL2 run is recorded in [docs/verification.md](docs/verification.md): 23 unit tests, 5 live tests, and a 7.34 s observed primary-WAN failover. Screenshots and a short demo video can be added to that checklist later.
+The first measured WSL2 run is recorded in [docs/verification.md](docs/verification.md): 23 unit tests, 5 live tests, and a 7.34 s observed primary-WAN failover. Current coverage and the pending re-run of the expanded live suite are tracked in the [test matrix](docs/test-matrix.md). Screenshots and a short demo video can be added to that checklist later.
 
 ## License
 
