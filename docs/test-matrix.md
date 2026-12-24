@@ -77,8 +77,9 @@ RUN_LIVE=1 python -m pytest -q -m live -s
 
 `-s` lets the two fault scenarios print their measured switchover times. Live tests mutate interface state and must run sequentially against one lab; do not run multiple live pytest processes against the same topology at once.
 
-## Status of this expansion (2026-12-25)
+## Verification status (2026-12-25)
 
-- **Unit suite:** 111 passed on Python 3.13, including all new inventory validation, rendering and CLI automation cases.
-- **Live suite:** all 35 cases collect successfully. The expanded live matrix has **not yet been executed against a running lab** because Docker Engine and the WSL lab were not available during this edit. The previously recorded successful result remains the 2026-12-22 baseline run of the original 5-case suite at commit `c25fd7f`.
-- To complete verification, start the lab in WSL2 Ubuntu and record the new output in `docs/verification.md`; then update the measured counts in `README.md`.
+- **Unit suite:** **111 passed**, 35 deselected on Python 3.13, including all new inventory validation, rendering and CLI automation cases.
+- **Live suite:** **35 passed**, 111 deselected in **112.66 s** on WSL2 Ubuntu using `make test-live`. The 32 baseline checks and all three fault scenarios passed, and every scenario finished with baseline control plane, FIB and pings restored.
+- **Observed switchover times:** primary-WAN failover **10.08 s**; backup-WAN switchover **10.05 s**. Both are wall-clock observations including shutdown command overhead and pytest polling, not deterministic benchmarks. See [verification.md](verification.md) for the captured output and measurement boundaries.
+- **Earlier baseline:** the original five-case suite at commit `c25fd7f` recorded 5 passed in 65.01 s and a 7.34 s primary-WAN failover on 2026-12-22. That historical result is preserved in [verification.md](verification.md) and is not directly comparable with the new timings.

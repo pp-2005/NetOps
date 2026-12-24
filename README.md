@@ -17,24 +17,23 @@ NetOps Lab turns network configuration into software: one YAML inventory generat
 - [x] Inventory, validator, Jinja2 templates, and deterministic renderer
 - [x] Deterministic FRR config generation that can be tested without Docker
 - [x] **111 unit tests passing locally** (Python 3.13, 2026-12-25): address-plan invariants, negative inventory validation, data-driven and deterministic rendering, and CLI preflight/deploy/destroy/backup behaviour
-- [x] Live Containerlab baseline verification on WSL2 Ubuntu — **5/5 original live tests passed** on 2026-12-22 (recorded at baseline commit `c25fd7f`)
-- [x] Expanded live suite authored and collected: **35 live cases** — one case per BGP adjacency, OSPF peer, directed ping and FIB entry, plus primary-WAN, backup-WAN and dual-WAN outage scenarios
-- [ ] Re-run the expanded 35-case live suite against a running lab and record the new measured results (see [test matrix](docs/test-matrix.md))
+- [x] Live Containerlab verification on WSL2 Ubuntu — **original 5-case suite: 5/5 passed** on 2026-12-22 (recorded at baseline commit `c25fd7f`); **expanded 35-case suite: 35/35 passed** on 2026-12-25
+- [x] Expanded live coverage: parameterized BGP/OSPF/ping/FIB baseline plus primary-WAN, backup-WAN and dual-WAN outage fault scenarios, with baseline restoration asserted after every scenario
 
-## Measured results — original baseline (2026-12-22)
+## Measured results (2026-12-25, expanded suite)
 
 | Check | Result |
 |---|---|
-| Environment | Docker Engine 27.5.1 in WSL2 Ubuntu, Containerlab 0.83.0, FRR 10.7.1 lab image |
-| Unit tests | 23 passed |
-| Live tests | 5 passed (65.01 s run) |
-| BGP peer adjacencies Established | 8 / 8 |
-| OSPF adjacencies Full | 2 / 2 |
-| Directed loopback pings | 12 / 12 |
-| Primary WAN failover | **7.34 s** observed from shutdown until backup paths + pings passed; includes test polling |
-| Primary path restored after `no shutdown` | Yes |
+| Unit tests | **111 passed** (Python 3.13, no Docker; 35 live deselected) |
+| Live tests (`make test-live` in WSL2 Ubuntu `~/netops-lab`) | **35 passed**, 111 deselected in 112.66 s |
+| Baseline matrix | 32/32 passed: BGP peers 8, OSPF router checks 4, directed loopback pings 12, FIB forwarding entries 8 |
+| Primary-WAN failure (`r1:eth2`) | **10.08 s** observed; failover FIB paths and all 12 directed pings passed; baseline restored |
+| Backup-WAN failure (`r2:eth2`) | **10.05 s** observed; iBGP fallback over the primary path and all 12 directed pings passed; baseline restored |
+| Dual-WAN outage (`r1:eth2` + `r2:eth2`) | All 8 inter-site pings failed as expected while all 4 intra-site pings passed; baseline restored |
 
-> These numbers belong to the original 5-case live suite at commit `c25fd7f`. The expanded 35-case live suite is authored and collected but still needs a fresh WSL2 run; the table above should not be read as its result yet. See the [test matrix](docs/test-matrix.md) for every case and its current status.
+> The two timings are observations from just before `vtysh ... shutdown` until expected FIB paths and all 12 directed pings passed. They include `vtysh` command overhead and pytest polling, so they vary with machine and load (the backup scenario measured 10.84 s in an earlier partial run). They are lab observations, not deterministic convergence benchmarks.
+
+Earlier baseline: the original 5-case suite at commit `c25fd7f` recorded 23 unit tests, 5 live tests and a 7.34 s primary-WAN failover on 2026-12-22. Those historical measurements remain in [docs/verification.md](docs/verification.md); old and new timings are not directly comparable because the test coverage and timing start point changed.
 
 Full setup notes and capture checklist: [docs/verification.md](docs/verification.md).
 
@@ -170,7 +169,7 @@ netops-lab/
 
 ## Verification record
 
-The first measured WSL2 run is recorded in [docs/verification.md](docs/verification.md): 23 unit tests, 5 live tests, and a 7.34 s observed primary-WAN failover. Current coverage and the pending re-run of the expanded live suite are tracked in the [test matrix](docs/test-matrix.md). Screenshots and a short demo video can be added to that checklist later.
+The first measured WSL2 run is recorded in [docs/verification.md](docs/verification.md): 23 unit tests, 5 live tests, and a 7.34 s observed primary-WAN failover. Current coverage and the verified expanded-suite results are tracked in the [test matrix](docs/test-matrix.md). Screenshots and a short demo video can be added to that checklist later.
 
 ## License
 
